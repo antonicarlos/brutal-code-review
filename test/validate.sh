@@ -58,6 +58,10 @@ run_check "knowledge/global/KNOWLEDGE.md exists" test -f "knowledge/global/KNOWL
 run_check "knowledge/projects directory exists" test -d "knowledge/projects"
 run_check "knowledge/projects/TEMPLATE.md exists" test -f "knowledge/projects/TEMPLATE.md"
 run_check "SKILL.md contains DDL & Migration Scripts Exemption" grep -q "DDL & Migration Scripts Exemption" "SKILL.md"
+run_check "SKILL.md contains DIFF SCOPE RESOLUTION" grep -q "DIFF SCOPE RESOLUTION" "SKILL.md"
+run_check "SKILL.md contains STATE-TRANSITION FAILURE MATRIX" grep -q "STATE-TRANSITION FAILURE MATRIX" "SKILL.md"
+run_check "SKILL.md contains TEST HARNESS & E2E RUNNER HYGIENE" grep -q "TEST HARNESS & E2E RUNNER HYGIENE" "SKILL.md"
+run_check "knowledge/global/KNOWLEDGE.md is under 250 lines" bash -c '[[ $(wc -l < "knowledge/global/KNOWLEDGE.md") -lt 250 ]]'
 run_check "TEMPLATE.md defines Project Slug convention" grep -q "Project Slug" "knowledge/projects/TEMPLATE.md"
 
 # 3. Check for unwanted NTFS Zone.Identifier artifacts

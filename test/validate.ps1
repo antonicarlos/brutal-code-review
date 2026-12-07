@@ -77,6 +77,18 @@ Run-Check "knowledge/projects/TEMPLATE.md exists" { Test-Path "knowledge/project
 Run-Check "SKILL.md contains DDL & Migration Scripts Exemption" {
     (Get-Content -Path "SKILL.md" -Raw) -match "DDL & Migration Scripts Exemption"
 }
+Run-Check "SKILL.md contains DIFF SCOPE RESOLUTION" {
+    (Get-Content -Path "SKILL.md" -Raw) -match "DIFF SCOPE RESOLUTION"
+}
+Run-Check "SKILL.md contains STATE-TRANSITION FAILURE MATRIX" {
+    (Get-Content -Path "SKILL.md" -Raw) -match "STATE-TRANSITION FAILURE MATRIX"
+}
+Run-Check "SKILL.md contains TEST HARNESS & E2E RUNNER HYGIENE" {
+    (Get-Content -Path "SKILL.md" -Raw) -match "TEST HARNESS & E2E RUNNER HYGIENE"
+}
+Run-Check "knowledge/global/KNOWLEDGE.md is under 250 lines" {
+    ((Get-Content -Path "knowledge/global/KNOWLEDGE.md").Count -lt 250)
+}
 Run-Check "TEMPLATE.md defines Project Slug convention" {
     (Get-Content -Path "knowledge/projects/TEMPLATE.md" -Raw) -match "Project Slug"
 }

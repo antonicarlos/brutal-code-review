@@ -473,6 +473,8 @@ O revisor vem configurado de fábrica com regras rigorosas para armadilhas comun
 - **Mensageria & Queues (Kafka, RabbitMQ, SQS):** Obrigatoriedade de idempotência/deduplicação no processamento de mensagens e tratamento de mensagens tóxicas via Dead Letter Queue (DLQ).
 - **Containers, K8s & Cloud (Docker, AWS):** Identificação de caminhos locais hardcoded (`C:\temp`, `/mnt/c/`), falta de limites de CPU/RAM em manifests Kubernetes e credenciais expostas.
 - **Métricas & Observabilidade:** Alerta contra alta cardinalidade usada como Tags em time-series (InfluxDB) e excesso de logs estruturados em rotinas de alto tráfego.
+- **Escopo de PR, Cross-File & Contratos Externos:** Auditoria obrigatória do diff acumulado (`git diff <base>...HEAD`) com *Two-Pass Re-Review* (Delta + Full-PR Regression) quando já houver relatório prévio, rastreamento de simetria cross-file (chaves compostas e timestamps) e verificação de contratos HTTP externos (ou sinalização explícita `UNVERIFIED EXTERNAL CONTRACT`).
+- **Test Harness, E2E Runners & Matriz de Falhas:** Auditoria de scripts E2E e fixtures (ordenação causal `success` vs `error` em polling helpers, isolamento de colunas pós-migração em flags `legacy=True`) e exigência de `STATE-TRANSITION FAILURE MATRIX` (HTTP transitório/`422`, predecessor cancelado + `GET`, TTL travando cadeia, cutover/rollback com fila ativa).
 
 ---
 
@@ -524,6 +526,7 @@ Para não cansar a equipe com avisos repetitivos e reter a inteligência de neg�
 Ao chamar o comando `/brutal-code-review`, a resposta é estruturada com clareza semântica:
 
 ```markdown
+Diff Scope: `origin/dev...HEAD` | Mode: `Two-Pass Re-Review`
 ### 🚦 Taste Rating: 🔴 Needs improvement
 
 #### [CRITICAL ISSUES]
@@ -533,6 +536,9 @@ Ao chamar o comando `/brutal-code-review`, a resposta é estruturada com clareza
 #### [IMPROVEMENT OPPORTUNITIES]
 - **Alocação excessiva em loop:** Concatenação de string com `+` dentro de laço intensivo. Sugestão: usar `StringBuilder` ou `Span<T>`.
   *(Enforced via agent-rules-books/a-philosophy-of-software-design/)*
+
+#### [TESTING GAPS]
+- **Matriz de Falhas por Transição de Estado:** Faltam testes simulando `200` transitório / `422` de janela expirada e rollback com fila ativa em retry.
 
 #### [PROJECT KNOWLEDGE UPDATE]
 - Salvo em `[SKILL_DIR]/knowledge/projects/[ORG]__[REPO].md` (e espelhado em `.code-review/REVIEW_KNOWLEDGE.md`): Registrado débito técnico aceito na classe `IntegrationWorker`.
