@@ -57,12 +57,26 @@ run_check ".gitignore exists" test -f ".gitignore"
 run_check "knowledge/global/KNOWLEDGE.md exists" test -f "knowledge/global/KNOWLEDGE.md"
 run_check "knowledge/projects directory exists" test -d "knowledge/projects"
 run_check "knowledge/projects/TEMPLATE.md exists" test -f "knowledge/projects/TEMPLATE.md"
-run_check "SKILL.md contains DDL & Migration Scripts Exemption" grep -q "DDL & Migration Scripts Exemption" "SKILL.md"
-run_check "SKILL.md contains DIFF SCOPE RESOLUTION" grep -q "DIFF SCOPE RESOLUTION" "SKILL.md"
-run_check "SKILL.md contains STATE-TRANSITION FAILURE MATRIX" grep -q "STATE-TRANSITION FAILURE MATRIX" "SKILL.md"
-run_check "SKILL.md contains TEST HARNESS & E2E RUNNER HYGIENE" grep -q "TEST HARNESS & E2E RUNNER HYGIENE" "SKILL.md"
+run_check "checklists/migrations-zero-downtime.md contains DDL & Migration Scripts Exemption" grep -q "DDL & Migration Scripts Exemption" "checklists/migrations-zero-downtime.md"
+run_check "SKILL.md is at most 180 lines" bash -c '[[ $(wc -l < "SKILL.md") -le 180 ]]'
+run_check "SKILL.md contains no leaked project-specific references" bash -c '! grep -qE "tcloud-watch|HostId|InfluxDB|RESTORE DATABASE" "SKILL.md"'
 run_check "knowledge/global/KNOWLEDGE.md is under 250 lines" bash -c '[[ $(wc -l < "knowledge/global/KNOWLEDGE.md") -lt 250 ]]'
 run_check "TEMPLATE.md defines Project Slug convention" grep -q "Project Slug" "knowledge/projects/TEMPLATE.md"
+
+# 2b. Verify all modular relative paths referenced in SKILL.md exist physically
+check_modular_links() {
+  local missing=0
+  local refs
+  refs=$(grep -oE '\./(checklists|stacks|templates)/[a-zA-Z0-9_-]+\.md' SKILL.md | sed 's|^\./||' | sort -u)
+  for ref in ${refs}; do
+    if [[ ! -f "${ref}" ]]; then
+      echo "Missing modular file referenced in SKILL.md: ${ref}"
+      missing=$((missing + 1))
+    fi
+  done
+  return "${missing}"
+}
+run_check "All checklists, stacks, and templates referenced in SKILL.md exist" check_modular_links
 
 # 3. Check for unwanted NTFS Zone.Identifier artifacts
 check_no_zone_identifiers() {

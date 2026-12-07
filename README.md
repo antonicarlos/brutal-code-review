@@ -55,8 +55,15 @@ O **brutal-code-review** resolve isso aplicando a mentalidade de engenharia de s
 Dentro do chat do seu agente ou terminal da sua IDE:
 
 ```text
-/brutal-code-review
+/brutal-code-review [--fast | --security | --base <branch> | --export-pr]
 ```
+
+**Flags disponíveis (v2 Modular):**
+- *(padrão)*: Triagem completa + carregamento sob demanda de `checklists/` e `stacks/` + achados `P0–P3`.
+- `--fast`: Apenas bloqueadores `P0` (gate rápido).
+- `--security`: Auditoria profunda carregando `checklists/security-owasp.md` e `checklists/migrations-zero-downtime.md`.
+- `--base <branch>`: Define explicitamente a branch base para `git diff <base>...HEAD`.
+- `--export-pr`: Força geração/atualização de `.code-review/pr-comments.md` pronto para colar no GitHub/GitLab/Azure DevOps (também gerado automaticamente sempre que houver achados `P0–P2`).
 
 Ou especificando diretamente o PR, MR ou branch desejada:
 
@@ -460,7 +467,14 @@ O agente não inventa regras da própria cabeça nem alucina opiniões pessoais.
 ---
 
 <a id="diretrizes-por-stack"></a>
-## 🔍 Diretrizes Especializadas por Stack Técnica
+## 🔍 Arquitetura Modular v2 (Progressive Disclosure)
+
+Na v2, o [SKILL.md](file:///home/antonisouza/projetos/brutal-code-review/SKILL.md) atua como um roteador enxuto (≤ 180 linhas) que carrega módulos sob demanda conforme o diff:
+
+- **`checklists/` (Sob Demanda):** `security-owasp.md` (IDOR/BOLA, SSRF, Mass Assignment, PII/Supply Chain), `migrations-zero-downtime.md` (Expand & Contract, locks, `CONCURRENTLY`, backfills), `distributed-resilience.md` (Transactional Outbox, Optimistic Locking, Backoff+Jitter, FinOps) e `test-harness.md` (ordenação causal E2E, `STATE-TRANSITION FAILURE MATRIX`).
+- **`stacks/` (Por Extensão no Diff):** `dotnet.md`, `python.md`, `go.md`, `jvm.md`, `node-ts-frontend.md`, `databases-cache.md`, `containers-cloud.md`.
+- **`templates/`:** `review-report.md` (rastreamento `P0–P3` com IDs, Proof-of-Failure e `[ARTIFACT DELIVERY MANIFEST]`), `pr-comments.md` e `project-knowledge.md`.
+- **Triagem, Higiene Git & Sandbox:** Inclui `git diff HEAD` e untracked quando houver alterações locais; inspeciona callers/consumers fora do diff em mudanças de contrato/schema; isola `.code-review/` em `.git/info/exclude` (se ausente no `.gitignore`); degrada para fallback local com `SKIPPED_SANDBOX` se a escrita externa for bloqueada; e executa a `WRITE SEQUENCE` obrigatória antes de emitir o manifesto.
 
 O revisor vem configurado de fábrica com regras rigorosas para armadilhas comuns em produção:
 
@@ -521,37 +535,48 @@ Para não cansar a equipe com avisos repetitivos e reter a inteligência de neg�
 ---
 
 <a id="formato-output"></a>
-## 🚦 Formato do Output de Revisão
+## 🚦 Formato do Output de Revisão (v2)
 
-Ao chamar o comando `/brutal-code-review`, a resposta é estruturada com clareza semântica:
+Ao chamar `/brutal-code-review`, o relatório segue o template [review-report.md](file:///home/antonisouza/projetos/brutal-code-review/templates/review-report.md) com rastreabilidade por ID, **Regra da Prova de Falha** (`P0/P1`) e manifesto de entrega:
 
 ```markdown
-Diff Scope: `origin/dev...HEAD` | Mode: `Two-Pass Re-Review`
-### 🚦 Taste Rating: 🔴 Needs improvement
+- **Diff Scope:** `origin/dev...HEAD` | **Mode:** `Two-Pass Re-Review`
+- **Modules Loaded:** `checklists/distributed-resilience.md, stacks/dotnet.md`
+- **Taste Rating:** 🔴 Needs improvement
 
-#### [CRITICAL ISSUES]
-- **Leak de Conexão SQL:** `DataReader` não envolvido em bloco `using` 
-  *(Enforced via agent-rules-books/clean-code/)*
+## Finding Status Tracker
+| ID | Severity | Status | Location | Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| `P0-01` | `P0` | `OPEN` | `src/Repo.cs:42` | Leak de `DataReader` fora de `using` |
 
-#### [IMPROVEMENT OPPORTUNITIES]
-- **Alocação excessiva em loop:** Concatenação de string com `+` dentro de laço intensivo. Sugestão: usar `StringBuilder` ou `Span<T>`.
-  *(Enforced via agent-rules-books/a-philosophy-of-software-design/)*
+## [P0 — BLOCKER] / [P1 — HIGH]
+- **`[P0-01]` Leak de Conexão SQL** (`OPEN`)
+  - **Localização:** `src/Repo.cs:42` (`GetPendingAsync`)
+  - **Cenário de Falha:** Exaustão do pool de conexões sob concorrência quando ocorre exceção antes do `Close()`.
+  - **Referência Verificada:** `stacks/databases-cache.md` / `agent-rules-books/clean-code/`
+  - **Correção Sugerida:**
+    ```diff
+    - var reader = await cmd.ExecuteReaderAsync();
+    + await using var reader = await cmd.ExecuteReaderAsync();
+    ```
 
-#### [TESTING GAPS]
-- **Matriz de Falhas por Transição de Estado:** Faltam testes simulando `200` transitório / `422` de janela expirada e rollback com fila ativa em retry.
+## [TESTING GAPS]
+- **Matriz de Falhas por Transição de Estado:** Faltam testes simulando `200` transitório / `422` de janela expirada e rollback com fila ativa.
 
-#### [PROJECT KNOWLEDGE UPDATE]
-- Salvo em `[SKILL_DIR]/knowledge/projects/[ORG]__[REPO].md` (e espelhado em `.code-review/REVIEW_KNOWLEDGE.md`): Registrado débito técnico aceito na classe `IntegrationWorker`.
+## [RISK ASSESSMENT]
+- **Overall Risk:** 🔴 HIGH | **External Contracts:** `VERIFIED`
+- **VERDICT:** ❌ Needs rework
+- **KEY INSIGHT:** Ausência de descarte determinístico de recursos em caminhos de erro drena o pool sob carga.
 
-#### [GLOBAL KNOWLEDGE UPDATE]
-- Salvo em `[SKILL_DIR]/knowledge/global/KNOWLEDGE.md`: Adicionado anti-pattern de consulta `JSONB` sem índice GIN em PostgreSQL.
-
-#### [RISK ASSESSMENT]
-- **Overall PR Risk:** 🔴 HIGH
-
----
-**VERDICT:** ❌ Needs rework  
-**KEY INSIGHT:** O algoritmo atual gera complexidade O(N²) de alocações em memória durante o processamento de registros.
+## [ARTIFACT DELIVERY MANIFEST]
+| Artifact | Target Path | Status |
+| :--- | :--- | :--- |
+| Main Report | `.code-review/code-review.md` | `UPDATED` |
+| Timestamped History | `.code-review/review/PR-42_20261207_182000.md` | `CREATED` |
+| PR Comments (`P0–P2` or `--export-pr`) | `.code-review/pr-comments.md` | `CREATED` |
+| Local Project Mirror | `.code-review/REVIEW_KNOWLEDGE.md` | `UNCHANGED` |
+| Skill Project Ledger | `[SKILL_DIR]/knowledge/projects/[ORG]__[REPO].md` | `UPDATED` |
+| Skill Global Knowledge | `[SKILL_DIR]/knowledge/global/KNOWLEDGE.md` | `UNCHANGED` |
 ```
 
 ---

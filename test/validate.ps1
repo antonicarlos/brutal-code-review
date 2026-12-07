@@ -74,17 +74,26 @@ Run-Check ".gitignore exists" { Test-Path ".gitignore" }
 Run-Check "knowledge/global/KNOWLEDGE.md exists" { Test-Path "knowledge/global/KNOWLEDGE.md" }
 Run-Check "knowledge/projects directory exists" { Test-Path "knowledge/projects" }
 Run-Check "knowledge/projects/TEMPLATE.md exists" { Test-Path "knowledge/projects/TEMPLATE.md" }
-Run-Check "SKILL.md contains DDL & Migration Scripts Exemption" {
-    (Get-Content -Path "SKILL.md" -Raw) -match "DDL & Migration Scripts Exemption"
+Run-Check "checklists/migrations-zero-downtime.md contains DDL & Migration Scripts Exemption" {
+    (Get-Content -Path "checklists/migrations-zero-downtime.md" -Raw) -match "DDL & Migration Scripts Exemption"
 }
-Run-Check "SKILL.md contains DIFF SCOPE RESOLUTION" {
-    (Get-Content -Path "SKILL.md" -Raw) -match "DIFF SCOPE RESOLUTION"
+Run-Check "SKILL.md is at most 180 lines" {
+    ((Get-Content -Path "SKILL.md").Count -le 180)
 }
-Run-Check "SKILL.md contains STATE-TRANSITION FAILURE MATRIX" {
-    (Get-Content -Path "SKILL.md" -Raw) -match "STATE-TRANSITION FAILURE MATRIX"
+Run-Check "SKILL.md contains no leaked project-specific references" {
+    -not ((Get-Content -Path "SKILL.md" -Raw) -match "tcloud-watch|HostId|InfluxDB|RESTORE DATABASE")
 }
-Run-Check "SKILL.md contains TEST HARNESS & E2E RUNNER HYGIENE" {
-    (Get-Content -Path "SKILL.md" -Raw) -match "TEST HARNESS & E2E RUNNER HYGIENE"
+Run-Check "All checklists, stacks, and templates referenced in SKILL.md exist" {
+    $skillContent = Get-Content -Path "SKILL.md" -Raw
+    $refs = [regex]::Matches($skillContent, '\./(checklists|stacks|templates)/[a-zA-Z0-9_-]+\.md') | ForEach-Object { $_.Value.Substring(2) } | Sort-Object -Unique
+    $missing = 0
+    foreach ($r in $refs) {
+        if (-not (Test-Path $r)) {
+            Write-Host "Missing modular file: $r" -ForegroundColor Yellow
+            $missing++
+        }
+    }
+    return ($missing -eq 0)
 }
 Run-Check "knowledge/global/KNOWLEDGE.md is under 250 lines" {
     ((Get-Content -Path "knowledge/global/KNOWLEDGE.md").Count -lt 250)
