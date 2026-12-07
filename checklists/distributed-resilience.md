@@ -18,4 +18,4 @@ Load this module when the diff touches queues/messaging, background workers, HTT
 ## 3. Messaging, Pagination & FinOps
 - **Idempotency & Poison Pills:** Consumers/workers must deduplicate via idempotency keys and route unprocessable payloads to a Dead Letter Queue (DLQ) without blocking healthy items.
 - **Unbounded Queries & Pagination:** Flag list endpoints or batch queries without explicit `LIMIT`/`TOP`/cursor pagination.
-- **FinOps & Metered Traps:** Flag full-table NoSQL `Scan` operations (e.g., DynamoDB `Scan` instead of `Query`), unbounded paid third-party/LLM API calls inside loops, or missing token/cost budgets.
+- **FinOps & Metered Traps:** Flag full-table NoSQL `Scan` operations (e.g., DynamoDB `Scan` instead of `Query`), unbounded paid third-party/LLM API calls inside loops, missing token/cost budgets, and excessive/unbounded log ingestion explosion (verbose payloads logged in hot paths).

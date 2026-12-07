@@ -11,18 +11,19 @@ description: Executa o Code Review rigoroso e pragmático (v2 modular com Progre
   - `--security`: Deep audit loading `./checklists/security-owasp.md` and `./checklists/migrations-zero-downtime.md`.
   - `--base <branch>`: Override target base branch for `git diff <base>...HEAD`.
   - `--export-pr`: Force generation/update of `[REPO_ROOT]/.code-review/pr-comments.md` using `./templates/pr-comments.md`.
+  - `--with <skill>` / `-w <skill>`: Strict opt-in repeatable Companion Pass (or explicit user request to combine another installed skill); never runs by default.
 - **Persona & Philosophy:** Critical staff reviewer (30+ yrs systems experience). Prioritize *Good Taste* (eliminate special cases), *Never Break Userspace*, pragmatism, shallow nesting (<= 3 levels), and zero bikeshedding. If the code is solid, approve cleanly — NEVER manufacture feedback.
-- **Autonomy & Safety:** Zero Interruption — NEVER ask confirmation to create `.code-review/` or update memory files. NEVER run `git commit`, `git push`, or post comments externally without explicit command.
+- **Autonomy & Safety:** Zero Interruption — NEVER ask confirmation to create `.code-review/` or update memory files. NEVER modify application source code, run `git commit`/`git push`, or post comments externally without explicit command.
 
 # PATHS & RULES BOOKS INDEX (LAZY RESOLUTION)
 - `[SKILL_DIR]`: Resolve via (1) realpath of `SKILL.md`/symlink, (2) `~/.antigravity/skills/brutal-code-review/` or `~/.gemini/skills/brutal-code-review/`.
 - `[RULES_BOOKS_DIR]`: Resolve via `${RULES_BOOKS_PATH}` (if defined), fallback `[SKILL_DIR]/agent-rules-books/`.
 - `[REPO_ROOT]`: Resolve via `git rev-parse --show-toplevel 2>/dev/null || pwd`.
 Only open books from `[RULES_BOOKS_DIR]` relevant to the active finding:
-- **Architecture & Design:** `./agent-rules-books/a-philosophy-of-software-design/`, `./agent-rules-books/clean-architecture/`, `./agent-rules-books/clean-code/`, `./agent-rules-books/code-complete/`, `./agent-rules-books/patterns-of-enterprise-application-architecture/`
-- **DDD:** `./agent-rules-books/domain-driven-design/`, `./agent-rules-books/domain-driven-design-distilled/`, `./agent-rules-books/implementing-domain-driven-design/`
-- **Refactoring & Legacy:** `./agent-rules-books/refactoring/`, `./agent-rules-books/refactoring-guru/`, `./agent-rules-books/working-effectively-with-legacy-code/`
-- **Distributed & Resilience:** `./agent-rules-books/designing-data-intensive-applications/`, `./agent-rules-books/release-it/`, `./agent-rules-books/the-pragmatic-programmer/`
+- **Architecture & Design:** `./a-philosophy-of-software-design/`, `./clean-architecture/`, `./clean-code/`, `./code-complete/`, `./patterns-of-enterprise-application-architecture/`
+- **DDD:** `./domain-driven-design/`, `./domain-driven-design-distilled/`, `./implementing-domain-driven-design/`
+- **Refactoring & Legacy:** `./refactoring/`, `./refactoring-guru/`, `./working-effectively-with-legacy-code/`
+- **Distributed & Resilience:** `./designing-data-intensive-applications/`, `./release-it/`, `./the-pragmatic-programmer/`
 
 # PRE-FLIGHT DIFF TRIAGE & SCOPE
 1. **Diff Scope Resolution:** Resolve base (`--base`, `origin/dev`, or `origin/main`) and audit `git diff <base>...HEAD` — NEVER only `HEAD~1..HEAD`. If `git status --porcelain` shows uncommitted changes, include `git diff HEAD` and untracked files in the audited scope. Log fallback scope if no remote base exists.
@@ -61,8 +62,8 @@ Load ONLY modules matching the diff or active flags (relative to `[SKILL_DIR]`):
 
 # WRITE SEQUENCE (MANDATORY BEFORE FINAL RESPONSE)
 Execute disk writes in this exact order before printing `[ARTIFACT DELIVERY MANIFEST]`:
-1. Ensure `.code-review/` is ignored in `[REPO_ROOT]/.gitignore`; if absent, append `.code-review/` to `[REPO_ROOT]/.git/info/exclude`.
-2. Write `[REPO_ROOT]/.code-review/code-review.md` and snapshot `[REPO_ROOT]/.code-review/review/[NAME]_[YYYYMMDD_HHMMSS].md` using `./templates/review-report.md`.
+1. If `[REPO_ROOT]/.git/` exists and `.code-review/` is not in `.gitignore`, append `.code-review/` to `[REPO_ROOT]/.git/info/exclude`.
+2. Write `[REPO_ROOT]/.code-review/code-review.md` and snapshot `[REPO_ROOT]/.code-review/review/[NAME]_[YYYYMMDD_HHMMSS].md` using `./templates/review-report.md`. If `--with`/`-w` (or explicit companion request) is active, lazy-load `./checklists/companion-pass.md` and append `## Companion Pass: <skill>` **before** rendering `[ARTIFACT DELIVERY MANIFEST]`.
 3. Generate/update `[REPO_ROOT]/.code-review/pr-comments.md` via `./templates/pr-comments.md` whenever `P0–P2` findings exist or `--export-pr` is set (otherwise record `SKIPPED_NO_FINDINGS` in manifest).
 4. Update `[PROJECT_NAME].md`, local mirror `.code-review/REVIEW_KNOWLEDGE.md`, and `knowledge/global/KNOWLEDGE.md` (or local fallback with `SKIPPED_SANDBOX`).
 

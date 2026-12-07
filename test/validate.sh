@@ -58,7 +58,9 @@ run_check "knowledge/global/KNOWLEDGE.md exists" test -f "knowledge/global/KNOWL
 run_check "knowledge/projects directory exists" test -d "knowledge/projects"
 run_check "knowledge/projects/TEMPLATE.md exists" test -f "knowledge/projects/TEMPLATE.md"
 run_check "checklists/migrations-zero-downtime.md contains DDL & Migration Scripts Exemption" grep -q "DDL & Migration Scripts Exemption" "checklists/migrations-zero-downtime.md"
-run_check "SKILL.md is at most 180 lines" bash -c '[[ $(wc -l < "SKILL.md") -le 180 ]]'
+run_check "checklists/companion-pass.md exists" test -f "checklists/companion-pass.md"
+run_check "SKILL.md references --with and companion-pass.md" bash -c 'grep -q -- "--with" "SKILL.md" && grep -q "companion-pass\.md" "SKILL.md"'
+run_check "SKILL.md is under 110 lines" bash -c '[[ $(wc -l < "SKILL.md") -lt 110 ]]'
 run_check "SKILL.md contains no leaked project-specific references" bash -c '! grep -qE "tcloud-watch|HostId|InfluxDB|RESTORE DATABASE" "SKILL.md"'
 run_check "knowledge/global/KNOWLEDGE.md is under 250 lines" bash -c '[[ $(wc -l < "knowledge/global/KNOWLEDGE.md") -lt 250 ]]'
 run_check "TEMPLATE.md defines Project Slug convention" grep -q "Project Slug" "knowledge/projects/TEMPLATE.md"
@@ -94,12 +96,13 @@ run_check "No NTFS Zone.Identifier artifact files exist" check_no_zone_identifie
 check_books_integrity() {
   local missing=0
   local book_dirs
-  # Extract book paths defined in SKILL.md under RULES BOOKS INDEX
-  book_dirs=$(grep -oE '\./agent-rules-books/[a-zA-Z0-9_-]+/?' SKILL.md | sed 's|^\./||' | sed 's|/$||' | sort -u)
+  # Extract book paths defined in SKILL.md under PATHS & RULES BOOKS INDEX
+  book_dirs=$(sed -n '/# PATHS & RULES BOOKS INDEX/,/^# /p' SKILL.md | grep -oE '\./[a-zA-Z0-9_-]+/' | sed 's|^\./||;s|/$||' | grep -vE '^(checklists|stacks|templates)$' | sort -u)
 
   local book_count=0
-  for bdir in ${book_dirs}; do
+  for bname in ${book_dirs}; do
     book_count=$((book_count + 1))
+    local bdir="agent-rules-books/${bname}"
     if [[ ! -d "${bdir}" ]]; then
       echo "Missing book directory: ${bdir}"
       missing=$((missing + 1))
