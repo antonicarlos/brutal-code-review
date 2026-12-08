@@ -55,7 +55,22 @@ O **brutal-code-review** resolve isso aplicando a mentalidade de engenharia de s
 Dentro do chat do seu agente ou terminal da sua IDE:
 
 ```text
-/brutal-code-review
+/brutal-code-review [--fast | --security | --base <branch> | --export-pr | --with <skill>]
+```
+
+**Flags disponíveis (v2 Modular):**
+- *(padrão)*: Triagem completa + carregamento sob demanda de `checklists/` e `stacks/` + achados `P0–P3`.
+- `--fast`: Apenas bloqueadores `P0` (gate rápido).
+- `--security`: Auditoria profunda carregando `checklists/security-owasp.md` e `checklists/migrations-zero-downtime.md`.
+- `--base <branch>`: Define explicitamente a branch base para `git diff <base>...HEAD`.
+- `--export-pr`: Força geração/atualização de `.code-review/pr-comments.md` pronto para colar no GitHub/GitLab/Azure DevOps (também gerado automaticamente sempre que houver achados `P0–P2`).
+- `--with <skill>` / `-w <skill>`: **Companion Pass** estritamente *opt-in* (repetível) para combinar outras skills de revisão já instaladas no agente (ex.: `/brutal-code-review --with ponytail pr 15` ou `/brutal-code-review -w ponytail -w security-audit`). Custo zero de tokens quando omitido e sem cópia/vendoring interno.
+
+Exemplos com **Companion Pass** (combinando outras skills já instaladas no agente):
+
+```text
+/brutal-code-review --with ponytail pr 15
+/brutal-code-review -w ponytail -w security-audit --base main
 ```
 
 Ou especificando diretamente o PR, MR ou branch desejada:
@@ -71,16 +86,6 @@ Ou especificando diretamente o PR, MR ou branch desejada:
 ```text
 /brutal-code-review revise as alterações da PR atual contra a branch main
 ```
-
-Com o **Ponytail Pass** opcional (segunda rodada de sanidade, só executa se pedido):
-
-```text
-/brutal-code-review -p pr 15
-```
-
-> [!TIP]
-> **Ponytail Pass (`-p` / `--ponytail`):**
-> Acrescenta uma segunda revisão estilo "senior que é acionado quando quebra" — bugs reais, comportamento sob carga real, código sem teste que deveria ter, e linhas que não deveriam existir. A skill `ponytail-review` já vem **embutida** no repositório (`./ponytail-review/`), sem instalação separada. Por padrão é **desligada** (economia de custo/tokens): só roda com a flag `-p`, `--ponytail` ou pedido explícito. Os achados entram como uma seção `## Ponytail Pass` ao final do relatório principal.
 
 > [!TIP]
 > **Revisão Automática de PR/MR via MCP ou CLI:**
@@ -124,6 +129,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     mkdir -p ~/.antigravity/skills/brutal-code-review && \
     cp /tmp/bcr_temp/SKILL.md ~/.antigravity/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.antigravity/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/knowledge ~/.antigravity/skills/brutal-code-review/ && \
     rm -rf /tmp/bcr_temp
     ```
@@ -133,6 +141,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.antigravity\skills\brutal-code-review"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -145,6 +156,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md ~/.antigravity/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.antigravity/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.antigravity/skills/brutal-code-review/ && \
     cp /tmp/bcr_temp/KNOWLEDGE.md ~/.antigravity/skills/brutal-code-review/ && \
     mkdir -p ~/.antigravity/skills/brutal-code-review/knowledge/global ~/.antigravity/skills/brutal-code-review/knowledge/projects && \
     cp -r /tmp/bcr_temp/knowledge/global/* ~/.antigravity/skills/brutal-code-review/knowledge/global/ && \
@@ -156,6 +170,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\"; `
     Copy-Item "$env:TEMP\bcr_temp\KNOWLEDGE.md" -Destination "$env:USERPROFILE\.antigravity\skills\brutal-code-review\" -Force; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.antigravity\skills\brutal-code-review\knowledge\global"; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.antigravity\skills\brutal-code-review\knowledge\projects"; `
@@ -176,6 +193,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     mkdir -p ~/.gemini/skills/brutal-code-review && \
     cp /tmp/bcr_temp/SKILL.md ~/.gemini/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.gemini/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/knowledge ~/.gemini/skills/brutal-code-review/ && \
     rm -rf /tmp/bcr_temp
     ```
@@ -185,6 +205,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\skills\brutal-code-review"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -197,6 +220,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md ~/.gemini/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.gemini/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.gemini/skills/brutal-code-review/ && \
     cp /tmp/bcr_temp/KNOWLEDGE.md ~/.gemini/skills/brutal-code-review/ && \
     mkdir -p ~/.gemini/skills/brutal-code-review/knowledge/global ~/.gemini/skills/brutal-code-review/knowledge/projects && \
     cp -r /tmp/bcr_temp/knowledge/global/* ~/.gemini/skills/brutal-code-review/knowledge/global/ && \
@@ -208,6 +234,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\"; `
     Copy-Item "$env:TEMP\bcr_temp\KNOWLEDGE.md" -Destination "$env:USERPROFILE\.gemini\skills\brutal-code-review\" -Force; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\skills\brutal-code-review\knowledge\global"; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\skills\brutal-code-review\knowledge\projects"; `
@@ -228,6 +257,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md .cursorrules && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     cp -r /tmp/bcr_temp/knowledge ./knowledge && \
     rm -rf /tmp/bcr_temp
     ```
@@ -236,6 +271,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".cursorrules"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "knowledge"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -245,6 +283,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md .cursorrules && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     rm -rf /tmp/bcr_temp
     ```
   - **Windows (PowerShell):**
@@ -252,6 +296,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".cursorrules" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
 
@@ -267,6 +314,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md CLAUDE.md && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     cp -r /tmp/bcr_temp/knowledge ./knowledge && \
     rm -rf /tmp/bcr_temp
     ```
@@ -275,6 +328,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "CLAUDE.md"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "knowledge"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -284,6 +340,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md CLAUDE.md && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     rm -rf /tmp/bcr_temp
     ```
   - **Windows (PowerShell):**
@@ -291,6 +353,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "CLAUDE.md" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
 
@@ -307,6 +372,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     mkdir -p .github && \
     cp /tmp/bcr_temp/SKILL.md .github/copilot-instructions.md && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     cp -r /tmp/bcr_temp/knowledge ./knowledge && \
     rm -rf /tmp/bcr_temp
     ```
@@ -316,6 +387,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     New-Item -ItemType Directory -Force -Path ".github"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".github\copilot-instructions.md"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "knowledge"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -326,6 +400,12 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     mkdir -p .github && \
     cp /tmp/bcr_temp/SKILL.md .github/copilot-instructions.md && \
     cp -r /tmp/bcr_temp/agent-rules-books ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/checklists ./checklists && \
+    cp -r /tmp/bcr_temp/stacks ./stacks && \
+    cp -r /tmp/bcr_temp/templates ./templates && \
+    cp -r /tmp/bcr_temp/checklists ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/stacks ./agent-rules-books && \
+    cp -r /tmp/bcr_temp/templates ./agent-rules-books && \
     rm -rf /tmp/bcr_temp
     ```
   - **Windows (PowerShell):**
@@ -334,6 +414,9 @@ A base bibliográfica (`agent-rules-books/`) é autossuficiente e vem embutida d
     New-Item -ItemType Directory -Force -Path ".github"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".github\copilot-instructions.md" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "agent-rules-books"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "checklists"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "stacks"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "templates"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
 
@@ -354,6 +437,9 @@ O **OpenCode** suporta Skills nativamente através do diretório `.opencode/skil
     mkdir -p .opencode/skills/brutal-code-review && \
     cp /tmp/bcr_temp/SKILL.md .opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates .opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/knowledge .opencode/skills/brutal-code-review/ && \
     rm -rf /tmp/bcr_temp
     ```
@@ -363,6 +449,9 @@ O **OpenCode** suporta Skills nativamente através do diretório `.opencode/skil
     New-Item -ItemType Directory -Force -Path ".opencode\skills\brutal-code-review"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".opencode\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination ".opencode\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination ".opencode\skills\brutal-code-review\"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -372,6 +461,9 @@ O **OpenCode** suporta Skills nativamente através do diretório `.opencode/skil
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md .opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks .opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates .opencode/skills/brutal-code-review/ && \
     rm -rf /tmp/bcr_temp
     ```
   - **Windows (PowerShell):**
@@ -379,6 +471,9 @@ O **OpenCode** suporta Skills nativamente através do diretório `.opencode/skil
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination ".opencode\skills\brutal-code-review\" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination ".opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination ".opencode\skills\brutal-code-review\"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
 
@@ -392,6 +487,9 @@ Instala na pasta de configuração do OpenCode do seu usuário:
     mkdir -p ~/.config/opencode/skills/brutal-code-review && \
     cp /tmp/bcr_temp/SKILL.md ~/.config/opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.config/opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/knowledge ~/.config/opencode/skills/brutal-code-review/ && \
     rm -rf /tmp/bcr_temp
     ```
@@ -401,6 +499,9 @@ Instala na pasta de configuração do OpenCode do seu usuário:
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\opencode\skills\brutal-code-review"; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\knowledge" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
     Remove-Item -Recurse -Force "$env:TEMP\bcr_temp"
     ```
@@ -413,6 +514,9 @@ Instala na pasta de configuração do OpenCode do seu usuário:
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git /tmp/bcr_temp && \
     cp /tmp/bcr_temp/SKILL.md ~/.config/opencode/skills/brutal-code-review/ && \
     cp -r /tmp/bcr_temp/agent-rules-books ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/checklists ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/stacks ~/.config/opencode/skills/brutal-code-review/ && \
+    cp -r /tmp/bcr_temp/templates ~/.config/opencode/skills/brutal-code-review/ && \
     cp /tmp/bcr_temp/KNOWLEDGE.md ~/.config/opencode/skills/brutal-code-review/ && \
     mkdir -p ~/.config/opencode/skills/brutal-code-review/knowledge/global ~/.config/opencode/skills/brutal-code-review/knowledge/projects && \
     cp -r /tmp/bcr_temp/knowledge/global/* ~/.config/opencode/skills/brutal-code-review/knowledge/global/ && \
@@ -424,6 +528,9 @@ Instala na pasta de configuração do OpenCode do seu usuário:
     git clone --depth 1 https://github.com/antonicarlos/brutal-code-review.git $env:TEMP\bcr_temp; `
     Copy-Item "$env:TEMP\bcr_temp\SKILL.md" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\" -Force; `
     Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\agent-rules-books" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\checklists" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\stacks" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
+    Copy-Item -Recurse -Force "$env:TEMP\bcr_temp\templates" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\"; `
     Copy-Item "$env:TEMP\bcr_temp\KNOWLEDGE.md" -Destination "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\" -Force; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\knowledge\global"; `
     New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\opencode\skills\brutal-code-review\knowledge\projects"; `
@@ -441,7 +548,7 @@ Se você já possui o **`brutal-code-review`** instalado e deseja obter as regra
 
 > [!IMPORTANT]
 > **Preservação Blindada dos Projetos (`knowledge/projects/`):**
-> **NUNCA** delete a pasta da skill por completo (`rm -rf`) para atualizar. O diretório `knowledge/projects/` armazena o histórico acumulado e as decisões arquiteturais de cada projeto auditado na sua máquina. Nossos comandos de atualização atualizam cirurgicamente as instruções (`SKILL.md`), a biblioteca de regras (`agent-rules-books/`), os anti-patterns transversais (`knowledge/global/`) e o template de novos projetos, mantendo seus arquivos de projeto em `knowledge/projects/*.md` 100% blindados e intactos.
+> **NUNCA** delete a pasta da skill por completo (`rm -rf`) para atualizar. O diretório `knowledge/projects/` armazena o histórico acumulado e as decisões arquiteturais de cada projeto auditado na sua máquina. Nossos comandos de atualização atualizam cirurgicamente as instruções (`SKILL.md`), os módulos v2 (`checklists/`, `stacks/`, `templates/`), a biblioteca de regras (`agent-rules-books/`), os anti-patterns transversais (`knowledge/global/`) e o template de novos projetos, mantendo seus arquivos de projeto em `knowledge/projects/*.md` 100% blindados e intactos.
 
 ### 1. Se você instalou via Symlink (Mais Rápido):
 Basta rodar `git pull` dentro da pasta onde você clonou este repositório:
@@ -451,7 +558,7 @@ git pull origin main
 *Todas as IDEs e assistentes conectados via link simbólico recebem as atualizações instantaneamente.*
 
 ### 2. Em 1-Comando (Sem manter o clone local):
-Utilize o comando de **Atualização Rápida** específico para o seu assistente (listado na seção de cada ferramenta acima). Ele baixa a versão mais recente em pasta temporária com `--depth 1`, atualiza `SKILL.md`, `agent-rules-books/` e as regras globais em `knowledge/global/`, garantindo a preservação total dos ledgers de projetos locais.
+Utilize o comando de **Atualização Rápida** específico para o seu assistente (listado na seção de cada ferramenta acima). Ele baixa a versão mais recente em pasta temporária com `--depth 1`, atualiza `SKILL.md`, `checklists/`, `stacks/`, `templates/`, `agent-rules-books/` e as regras globais em `knowledge/global/`, garantindo a preservação total dos ledgers de projetos locais.
 
 ---
 
@@ -470,7 +577,14 @@ O agente não inventa regras da própria cabeça nem alucina opiniões pessoais.
 ---
 
 <a id="diretrizes-por-stack"></a>
-## 🔍 Diretrizes Especializadas por Stack Técnica
+## 🔍 Arquitetura Modular v2 (Progressive Disclosure)
+
+Na v2, o [SKILL.md](file:///home/antonisouza/projetos/brutal-code-review/SKILL.md) atua como um roteador enxuto (≤ 180 linhas) que carrega módulos sob demanda conforme o diff:
+
+- **`checklists/` (Sob Demanda):** `security-owasp.md` (IDOR/BOLA, SSRF, Mass Assignment, PII/Supply Chain), `migrations-zero-downtime.md` (Expand & Contract, locks, `CONCURRENTLY`, backfills), `distributed-resilience.md` (Transactional Outbox, Optimistic Locking, Backoff+Jitter, FinOps), `test-harness.md` (ordenação causal E2E, `STATE-TRANSITION FAILURE MATRIX`) e `companion-pass.md` (orquestração *opt-in* `--with`/`-w`).
+- **`stacks/` (Por Extensão no Diff):** `dotnet.md`, `python.md`, `go.md`, `jvm.md`, `node-ts-frontend.md`, `databases-cache.md`, `containers-cloud.md`.
+- **`templates/`:** `review-report.md` (rastreamento `P0–P3` com IDs, Proof-of-Failure e `[ARTIFACT DELIVERY MANIFEST]`), `pr-comments.md` e `project-knowledge.md`.
+- **Triagem, Higiene Git & Sandbox:** Inclui `git diff HEAD` e untracked quando houver alterações locais; inspeciona callers/consumers fora do diff em mudanças de contrato/schema; isola `.code-review/` em `.git/info/exclude` (se ausente no `.gitignore`); degrada para fallback local com `SKIPPED_SANDBOX` se a escrita externa for bloqueada; e executa a `WRITE SEQUENCE` obrigatória antes de emitir o manifesto.
 
 O revisor vem configurado de fábrica com regras rigorosas para armadilhas comuns em produção:
 
@@ -483,6 +597,8 @@ O revisor vem configurado de fábrica com regras rigorosas para armadilhas comun
 - **Mensageria & Queues (Kafka, RabbitMQ, SQS):** Obrigatoriedade de idempotência/deduplicação no processamento de mensagens e tratamento de mensagens tóxicas via Dead Letter Queue (DLQ).
 - **Containers, K8s & Cloud (Docker, AWS):** Identificação de caminhos locais hardcoded (`C:\temp`, `/mnt/c/`), falta de limites de CPU/RAM em manifests Kubernetes e credenciais expostas.
 - **Métricas & Observabilidade:** Alerta contra alta cardinalidade usada como Tags em time-series (InfluxDB) e excesso de logs estruturados em rotinas de alto tráfego.
+- **Escopo de PR, Cross-File & Contratos Externos:** Auditoria obrigatória do diff acumulado (`git diff <base>...HEAD`) com *Two-Pass Re-Review* (Delta + Full-PR Regression) quando já houver relatório prévio, rastreamento de simetria cross-file (chaves compostas e timestamps) e verificação de contratos HTTP externos (ou sinalização explícita `UNVERIFIED EXTERNAL CONTRACT`).
+- **Test Harness, E2E Runners & Matriz de Falhas:** Auditoria de scripts E2E e fixtures (ordenação causal `success` vs `error` em polling helpers, isolamento de colunas pós-migração em flags `legacy=True`) e exigência de `STATE-TRANSITION FAILURE MATRIX` (HTTP transitório/`422`, predecessor cancelado + `GET`, TTL travando cadeia, cutover/rollback com fila ativa).
 
 ---
 
@@ -529,33 +645,48 @@ Para não cansar a equipe com avisos repetitivos e reter a inteligência de neg�
 ---
 
 <a id="formato-output"></a>
-## 🚦 Formato do Output de Revisão
+## 🚦 Formato do Output de Revisão (v2)
 
-Ao chamar o comando `/brutal-code-review`, a resposta é estruturada com clareza semântica:
+Ao chamar `/brutal-code-review`, o relatório segue o template [review-report.md](file:///home/antonisouza/projetos/brutal-code-review/templates/review-report.md) com rastreabilidade por ID, **Regra da Prova de Falha** (`P0/P1`) e manifesto de entrega:
 
 ```markdown
-### 🚦 Taste Rating: 🔴 Needs improvement
+- **Diff Scope:** `origin/dev...HEAD` | **Mode:** `Two-Pass Re-Review`
+- **Modules Loaded:** `checklists/distributed-resilience.md, stacks/dotnet.md`
+- **Taste Rating:** 🔴 Needs improvement
 
-#### [CRITICAL ISSUES]
-- **Leak de Conexão SQL:** `DataReader` não envolvido em bloco `using` 
-  *(Enforced via agent-rules-books/clean-code/)*
+## Finding Status Tracker
+| ID | Severity | Status | Location | Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| `P0-01` | `P0` | `OPEN` | `src/Repo.cs:42` | Leak de `DataReader` fora de `using` |
 
-#### [IMPROVEMENT OPPORTUNITIES]
-- **Alocação excessiva em loop:** Concatenação de string com `+` dentro de laço intensivo. Sugestão: usar `StringBuilder` ou `Span<T>`.
-  *(Enforced via agent-rules-books/a-philosophy-of-software-design/)*
+## [P0 — BLOCKER] / [P1 — HIGH]
+- **`[P0-01]` Leak de Conexão SQL** (`OPEN`)
+  - **Localização:** `src/Repo.cs:42` (`GetPendingAsync`)
+  - **Cenário de Falha:** Exaustão do pool de conexões sob concorrência quando ocorre exceção antes do `Close()`.
+  - **Referência Verificada:** `stacks/databases-cache.md` / `agent-rules-books/clean-code/`
+  - **Correção Sugerida:**
+    ```diff
+    - var reader = await cmd.ExecuteReaderAsync();
+    + await using var reader = await cmd.ExecuteReaderAsync();
+    ```
 
-#### [PROJECT KNOWLEDGE UPDATE]
-- Salvo em `[SKILL_DIR]/knowledge/projects/[ORG]__[REPO].md` (e espelhado em `.code-review/REVIEW_KNOWLEDGE.md`): Registrado débito técnico aceito na classe `IntegrationWorker`.
+## [TESTING GAPS]
+- **Matriz de Falhas por Transição de Estado:** Faltam testes simulando `200` transitório / `422` de janela expirada e rollback com fila ativa.
 
-#### [GLOBAL KNOWLEDGE UPDATE]
-- Salvo em `[SKILL_DIR]/knowledge/global/KNOWLEDGE.md`: Adicionado anti-pattern de consulta `JSONB` sem índice GIN em PostgreSQL.
+## [RISK ASSESSMENT]
+- **Overall Risk:** 🔴 HIGH | **External Contracts:** `VERIFIED`
+- **VERDICT:** ❌ Needs rework
+- **KEY INSIGHT:** Ausência de descarte determinístico de recursos em caminhos de erro drena o pool sob carga.
 
-#### [RISK ASSESSMENT]
-- **Overall PR Risk:** 🔴 HIGH
-
----
-**VERDICT:** ❌ Needs rework  
-**KEY INSIGHT:** O algoritmo atual gera complexidade O(N²) de alocações em memória durante o processamento de registros.
+## [ARTIFACT DELIVERY MANIFEST]
+| Artifact | Target Path | Status |
+| :--- | :--- | :--- |
+| Main Report | `.code-review/code-review.md` | `UPDATED` |
+| Timestamped History | `.code-review/review/PR-42_20261207_182000.md` | `CREATED` |
+| PR Comments (`P0–P2` or `--export-pr`) | `.code-review/pr-comments.md` | `CREATED` |
+| Local Project Mirror | `.code-review/REVIEW_KNOWLEDGE.md` | `UNCHANGED` |
+| Skill Project Ledger | `[SKILL_DIR]/knowledge/projects/[ORG]__[REPO].md` | `UPDATED` |
+| Skill Global Knowledge | `[SKILL_DIR]/knowledge/global/KNOWLEDGE.md` | `UNCHANGED` |
 ```
 
 ---

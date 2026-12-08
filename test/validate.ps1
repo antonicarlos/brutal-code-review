@@ -74,8 +74,34 @@ Run-Check ".gitignore exists" { Test-Path ".gitignore" }
 Run-Check "knowledge/global/KNOWLEDGE.md exists" { Test-Path "knowledge/global/KNOWLEDGE.md" }
 Run-Check "knowledge/projects directory exists" { Test-Path "knowledge/projects" }
 Run-Check "knowledge/projects/TEMPLATE.md exists" { Test-Path "knowledge/projects/TEMPLATE.md" }
-Run-Check "SKILL.md contains DDL & Migration Scripts Exemption" {
-    (Get-Content -Path "SKILL.md" -Raw) -match "DDL & Migration Scripts Exemption"
+Run-Check "checklists/migrations-zero-downtime.md contains DDL & Migration Scripts Exemption" {
+    (Get-Content -Path "checklists/migrations-zero-downtime.md" -Raw) -match "DDL & Migration Scripts Exemption"
+}
+Run-Check "checklists/companion-pass.md exists" { Test-Path "checklists/companion-pass.md" }
+Run-Check "SKILL.md references --with and companion-pass.md" {
+    $sc = Get-Content -Path "SKILL.md" -Raw
+    return ($sc -match "--with" -and $sc -match "companion-pass\.md")
+}
+Run-Check "SKILL.md is under 110 lines" {
+    ((Get-Content -Path "SKILL.md").Count -lt 110)
+}
+Run-Check "SKILL.md contains no leaked project-specific references" {
+    -not ((Get-Content -Path "SKILL.md" -Raw) -match "tcloud-watch|HostId|InfluxDB|RESTORE DATABASE")
+}
+Run-Check "All checklists, stacks, and templates referenced in SKILL.md exist" {
+    $skillContent = Get-Content -Path "SKILL.md" -Raw
+    $refs = [regex]::Matches($skillContent, '\./(checklists|stacks|templates)/[a-zA-Z0-9_-]+\.md') | ForEach-Object { $_.Value.Substring(2) } | Sort-Object -Unique
+    $missing = 0
+    foreach ($r in $refs) {
+        if (-not (Test-Path $r)) {
+            Write-Host "Missing modular file: $r" -ForegroundColor Yellow
+            $missing++
+        }
+    }
+    return ($missing -eq 0)
+}
+Run-Check "knowledge/global/KNOWLEDGE.md is under 250 lines" {
+    ((Get-Content -Path "knowledge/global/KNOWLEDGE.md").Count -lt 250)
 }
 Run-Check "TEMPLATE.md defines Project Slug convention" {
     (Get-Content -Path "knowledge/projects/TEMPLATE.md" -Raw) -match "Project Slug"
@@ -94,8 +120,9 @@ Run-Check "No NTFS Zone.Identifier artifact files exist" {
 # 4. Extract and validate book directories from SKILL.md index
 Run-Check "All 14 rule books in SKILL.md exist physically with SKILL.md" {
     $skillContent = Get-Content -Path "SKILL.md" -Raw
-    $matches = [regex]::Matches($skillContent, '\./agent-rules-books/([a-zA-Z0-9_-]+)/?')
-    $bookDirs = $matches | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+    $sectionMatch = [regex]::Match($skillContent, '(?s)# PATHS & RULES BOOKS INDEX.*?(?=\r?\n# |\z)')
+    $matches = [regex]::Matches($sectionMatch.Value, '\./([a-zA-Z0-9_-]+)/')
+    $bookDirs = $matches | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notin @("checklists", "stacks", "templates") } | Sort-Object -Unique
 
     if ($bookDirs.Count -lt 14) {
         Write-Host "Expected at least 14 books, found $($bookDirs.Count)." -ForegroundColor Yellow
